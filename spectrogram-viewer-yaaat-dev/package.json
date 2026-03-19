@@ -1,0 +1,103 @@
+{
+  "publisher": "laelume",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/laelume/extensions/tree/main/spectrogram-viewer-yaaat"
+  },
+  "name": "spectrogram-viewer-yaaat",
+  "displayName": "Spectrogram Viewer, YAAAT!",
+  "description": "Audio file spectrograms display in a new tab, based on the YAAAT! audio annotation tool for bioacoustics analysis.",
+  "version": "0.1.1",
+  "engines": { "vscode": "^1.74.0" },
+  "categories": ["Other"],
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "spectrogram.viewer",
+        "displayName": "Spectrogram Viewer",
+        "selector": [
+          { "filenamePattern": "*.wav" },
+          { "filenamePattern": "*.flac" },
+          { "filenamePattern": "*.mp3" },
+          { "filenamePattern": "*.ogg" },
+          { "filenamePattern": "*.opus" },
+          { "filenamePattern": "*.m4a" },
+          { "filenamePattern": "*.aiff" }
+        ],
+        "priority": "default"
+      }
+    ],
+    "configuration": {
+      "title": "Spectrogram Viewer, YAAAT!",
+      "properties": {
+        "spectrogramViewer.pythonPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the Python 3 executable used for rendering. Leave empty to auto-detect (tries python3, then python). Set an absolute path to use a specific virtualenv or conda environment."
+        },
+        "spectrogramViewer.nMels": {
+          "type": "number",
+          "default": 128,
+          "description": "Number of mel bands in the spectrogram."
+        },
+        "spectrogramViewer.fftSize": {
+          "type": "number",
+          "default": 2048,
+          "description": "FFT window size (n_fft)."
+        },
+        "spectrogramViewer.hopLength": {
+          "type": "number",
+          "default": 512,
+          "description": "Hop length between FFT frames."
+        },
+        "spectrogramViewer.windowFunction": {
+          "type": "string",
+          "default": "hann",
+          "enum": ["hann", "hamming", "blackman", "bartlett", "kaiser", "boxcar"],
+          "enumDescriptions": [
+            "Hann — good general purpose, low spectral leakage",
+            "Hamming — slightly narrower main lobe than Hann, common in speech",
+            "Blackman — very low leakage, wider main lobe, good for tonal content",
+            "Bartlett — triangular window, moderate leakage",
+            "Kaiser — tunable sidelobe suppression via beta parameter",
+            "Boxcar — no windowing, maximum frequency resolution but high leakage"
+          ],
+          "description": "Window function applied to each FFT frame. Affects the tradeoff between frequency resolution and spectral leakage."
+        },
+        "spectrogramViewer.kaiserBeta": {
+          "type": "number",
+          "default": 14,
+          "description": "Beta parameter for the Kaiser window (only used when windowFunction is 'kaiser'). Higher values suppress sidelobes more but widen the main lobe. Typical range: 5–20."
+        },
+        "spectrogramViewer.colorMap": {
+          "type": "string",
+          "default": "magma",
+          "enum": ["magma", "viridis", "inferno", "plasma", "gray"],
+          "description": "Matplotlib colormap for the spectrogram."
+        },
+        "spectrogramViewer.maxDuration": {
+          "type": "number",
+          "default": 0,
+          "description": "Maximum audio duration in seconds to render. If set to zero, will return full length."
+        },
+        "spectrogramViewer.dpi": {
+          "type": "number",
+          "default": 100,
+          "description": "DPI for the rendered spectrogram image."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "@types/vscode": "^1.74.0",
+    "typescript": "^5.0.0"
+  }
+}
