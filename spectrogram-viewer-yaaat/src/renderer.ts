@@ -3,8 +3,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 
 /**
- * Try each candidate in order and return the first one that can
- * successfully import librosa. Caches the result for the session.
+ * Try each candidate in order and return the first one that. Caches the result for the session.
  */
 const PYTHON_CANDIDATES = ['python3', 'python'];
 let resolvedPython: string | null = null;
@@ -28,14 +27,15 @@ async function resolvePython(override: string): Promise<string> {
   throw new Error(
     'Could not find a Python installation with librosa.\n' +
     'Tried: ' + PYTHON_CANDIDATES.join(', ') + '\n\n' +
-    'Install the dependencies with:\n  pip install librosa matplotlib numpy\n\n' +
+    'Install the dependencies with:\n  pip install matplotlib numpy\n\n' +
     'Or set a custom path in settings: spectrogramViewer.pythonPath'
   );
 }
 
 function invoke(pythonPath: string, args: string[], maxBuffer: number): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile(pythonPath, args, { maxBuffer }, (err, stdout, stderr) => {
+    // execFile(pythonPath, args, { maxBuffer }, (err, stdout, stderr) => {
+    execFile(pythonPath, args, { maxBuffer, env: process.env }, (err, stdout, stderr) => {
       if (err) {
         reject(new Error(stderr.trim() || err.message));
       } else {
@@ -68,14 +68,14 @@ export function getDefaultParams(): SpectrogramParams {
     fftSize:     cfg.get<number>('fftSize', 2048),
     hopLength:   cfg.get<number>('hopLength', 512),
     colorMap:    cfg.get<string>('colorMap', 'magma'),
-    maxDuration: cfg.get<number>('maxDuration', 600),
-    dpi:         cfg.get<number>('dpi', 150),
+    maxDuration: cfg.get<number>('maxDuration', 0),
+    dpi:         cfg.get<number>('dpi', 100),
     window:      cfg.get<string>('windowFunction', 'hann'),
     kaiserBeta:  cfg.get<number>('kaiserBeta', 14),
   };
 }
 
-export async function renderSpectrogram(audioPath: string, params?: SpectrogramParams): Promise<string> {
+export async function renderSpectrogram(audioPath: string, params?: SpectrogramParams): Promise<{ png: string; viewportPx: number }> {
   const cfg    = vscode.workspace.getConfiguration('spectrogramViewer');
   const pythonPath = cfg.get<string>('pythonPath', '');
   const p      = params ?? getDefaultParams();
@@ -95,7 +95,12 @@ export async function renderSpectrogram(audioPath: string, params?: SpectrogramP
     '--kaiser-beta',  String(p.kaiserBeta),
   ];
 
-  return invoke(python, args, 20 * 1024 * 1024);
+  console.log('spectrogram params:', JSON.stringify(p));
+
+
+  const raw = await invoke(python, args, 100 * 1024 * 1024);
+  const lines = raw.split('\n');
+  return { png: lines[0], viewportPx: parseInt(lines[1] || '0') };
 }
 
 /**

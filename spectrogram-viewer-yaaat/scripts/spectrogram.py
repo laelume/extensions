@@ -10,6 +10,18 @@ import argparse
 import base64
 import io
 import traceback
+from pathlib import Path
+import os
+import tempfile
+import subprocess
+
+# ---------------------------------------------------------------------------
+# Constants
+# ---------------------------------------------------------------------------
+
+    
+VIEWPORT_SECONDS = 100  # length of the viewport
+PX_PER_SECOND = 100  # tune for time resolution if needed
 
 
 # ---------------------------------------------------------------------------
@@ -42,6 +54,25 @@ def load_wav(path, max_duration=0.0):
         data = data[:int(sr * max_duration)]
 
     return data, sr
+
+
+# Adding support for mp3
+def load_mp3_via_ffmpeg(path, max_duration=0.0):
+    print(os.environ.get('PATH', 'NO PATH'), file=sys.stderr)
+
+    import numpy as np
+    cmd = [
+        'ffmpeg', '-i', path,
+        '-f', 's16le',      # raw 16-bit PCM
+        '-ac', '1',         # mono
+        '-ar', '44100',     # sample rate
+        'pipe:1'            # stdout
+    ]
+    result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    audio = np.frombuffer(result.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+    if max_duration > 0:
+        audio = audio[:int(44100 * max_duration)]
+    return audio, 44100
 
 
 # ---------------------------------------------------------------------------
@@ -138,9 +169,7 @@ def render(S_db, sr, hop_length, n_fft, colormap, dpi, duration):
     bg = '#1e1e1e'
     fg = '#aaaaaa'
 
-    PX_PER_SECOND = 100  # tune for time resolution if needed
-    
-    fig_width  = max(8, duration * PX_PER_SECOND / args.dpi)
+    fig_width = VIEWPORT_SECONDS * PX_PER_SECOND / dpi  # always same width
     fig_height = 4.0
 
     fig, ax = plt.subplots(figsize=(fig_width, fig_height), facecolor=bg)
@@ -149,11 +178,9 @@ def render(S_db, sr, hop_length, n_fft, colormap, dpi, duration):
     # Time and frequency axes
     n_frames = S_db.shape[1]
     times    = np.linspace(0, duration, n_frames)
-    freqs    = mel_to_hz(np.linspace(
-        hz_to_mel(0), hz_to_mel(sr / 2.0), S_db.shape[0]
-    ))
+    freqs    = mel_to_hz(np.linspace(hz_to_mel(0), hz_to_mel(sr / 2.0), S_db.shape[0]))
 
-    img = ax.imshow(
+    ax.imshow(
         S_db,
         origin='lower',
         aspect='auto',
@@ -164,29 +191,13 @@ def render(S_db, sr, hop_length, n_fft, colormap, dpi, duration):
         interpolation='nearest'
     )
 
-    ax.set_xlabel('Time (s)', color=fg)
-    ax.set_ylabel('Frequency (Hz)', color=fg)
+    ax.set_axis_off()
+    fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
 
-    # Frequency axis in kHz for high sample rates
-    if sr > 16000:
-        ax.yaxis.set_major_formatter(
-            mticker.FuncFormatter(
-                lambda v, _: f'{v/1000:.0f}k' if v >= 1000 else str(int(v))
-            )
-        )
-
-    cbar = fig.colorbar(img, ax=ax, format='%+2.0f dB', pad=0.01)
-    cbar.ax.yaxis.set_tick_params(color=fg, labelcolor=fg)
-    cbar.outline.set_edgecolor('#444')
-
-    ax.tick_params(colors=fg, labelsize=9)
-    for spine in ax.spines.values():
-        spine.set_edgecolor('#444')
-
-    fig.tight_layout(pad=0.4)
+    # fig.tight_layout(pad=0.4)
 
     buf = io.BytesIO()
-    fig.savefig(buf, format='png', dpi=dpi, bbox_inches='tight', facecolor=bg)
+    fig.savefig(buf, format='png', dpi=dpi, bbox_inches=None, facecolor=bg)
     plt.close(fig)
     buf.seek(0)
     return buf
@@ -222,13 +233,9 @@ def check_header(path):
             file=sys.stderr
         )
         sys.exit(1)
-    if fmt != 'WAV':
-        print(
-            f'Detected format: {fmt}. Only WAV files are supported by the '
-            f'fast renderer. Convert to WAV first, or install librosa for '
-            f'broader format support.',
-            file=sys.stderr
-        )
+
+    if fmt not in ('WAV', 'MP3'):
+        print(f'Detected format: {fmt}. Only WAV and MP3 are supported.', file=sys.stderr)
         sys.exit(1)
 
 
@@ -262,7 +269,13 @@ def main():
     check_header(args.audio_path)
 
     try:
-        y, sr = load_wav(args.audio_path, args.max_duration)
+        # y, sr = load_wav(args.audio_path, args.max_duration)
+
+        if Path(args.audio_path).suffix.lower() == '.mp3':
+            y, sr = load_mp3_via_ffmpeg(args.audio_path, args.max_duration)
+        else:
+            y, sr = load_wav(args.audio_path, args.max_duration)
+
     except Exception as e:
         print(f'Failed to load audio: {e}\n\n{traceback.format_exc()}', file=sys.stderr)
         sys.exit(1)
@@ -282,7 +295,9 @@ def main():
         print(f'Failed to render: {e}\n\n{traceback.format_exc()}', file=sys.stderr)
         sys.exit(1)
 
-    sys.stdout.write(base64.b64encode(buf.read()).decode())
+    viewport_px = int(min(duration, 600) * PX_PER_SECOND)
+    sys.stdout.write(base64.b64encode(buf.read()).decode() + '\n' + str(viewport_px))
+
     sys.stdout.flush()
 
 

@@ -8,7 +8,7 @@ export async function activate(context: vscode.ExtensionContext) {
   if (!ok) {
     vscode.window.showWarningMessage(
       'Spectrogram Viewer: Python 3 with librosa was not found. ' +
-      'Install it with: pip install librosa matplotlib numpy. ' +
+      'Install it with: pip install matplotlib numpy. ' +
       'You can also set a custom Python path in settings (spectrogramViewer.pythonPath).',
       'Open Settings'
     ).then(action => {

@@ -13,15 +13,6 @@ import traceback
 
 
 # ---------------------------------------------------------------------------
-# Constants
-# ---------------------------------------------------------------------------
-
-    
-VIEWPORT_SECONDS = 100  # length of the viewport
-PX_PER_SECOND = 100  # tune for time resolution if needed
-
-
-# ---------------------------------------------------------------------------
 # Audio loading — wav only via scipy
 # ---------------------------------------------------------------------------
 
@@ -147,7 +138,9 @@ def render(S_db, sr, hop_length, n_fft, colormap, dpi, duration):
     bg = '#1e1e1e'
     fg = '#aaaaaa'
 
-    fig_width = VIEWPORT_SECONDS * PX_PER_SECOND / dpi  # always same width
+    PX_PER_SECOND = 100  # tune for time resolution if needed
+    
+    fig_width  = max(8, duration * PX_PER_SECOND / args.dpi)
     fig_height = 4.0
 
     fig, ax = plt.subplots(figsize=(fig_width, fig_height), facecolor=bg)
@@ -156,9 +149,11 @@ def render(S_db, sr, hop_length, n_fft, colormap, dpi, duration):
     # Time and frequency axes
     n_frames = S_db.shape[1]
     times    = np.linspace(0, duration, n_frames)
-    freqs    = mel_to_hz(np.linspace(hz_to_mel(0), hz_to_mel(sr / 2.0), S_db.shape[0]))
+    freqs    = mel_to_hz(np.linspace(
+        hz_to_mel(0), hz_to_mel(sr / 2.0), S_db.shape[0]
+    ))
 
-    ax.imshow(
+    img = ax.imshow(
         S_db,
         origin='lower',
         aspect='auto',
@@ -169,13 +164,29 @@ def render(S_db, sr, hop_length, n_fft, colormap, dpi, duration):
         interpolation='nearest'
     )
 
-    ax.set_axis_off()
-    fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
+    ax.set_xlabel('Time (s)', color=fg)
+    ax.set_ylabel('Frequency (Hz)', color=fg)
 
-    # fig.tight_layout(pad=0.4)
+    # Frequency axis in kHz for high sample rates
+    if sr > 16000:
+        ax.yaxis.set_major_formatter(
+            mticker.FuncFormatter(
+                lambda v, _: f'{v/1000:.0f}k' if v >= 1000 else str(int(v))
+            )
+        )
+
+    cbar = fig.colorbar(img, ax=ax, format='%+2.0f dB', pad=0.01)
+    cbar.ax.yaxis.set_tick_params(color=fg, labelcolor=fg)
+    cbar.outline.set_edgecolor('#444')
+
+    ax.tick_params(colors=fg, labelsize=9)
+    for spine in ax.spines.values():
+        spine.set_edgecolor('#444')
+
+    fig.tight_layout(pad=0.4)
 
     buf = io.BytesIO()
-    fig.savefig(buf, format='png', dpi=dpi, bbox_inches=None, facecolor=bg)
+    fig.savefig(buf, format='png', dpi=dpi, bbox_inches='tight', facecolor=bg)
     plt.close(fig)
     buf.seek(0)
     return buf
@@ -271,9 +282,7 @@ def main():
         print(f'Failed to render: {e}\n\n{traceback.format_exc()}', file=sys.stderr)
         sys.exit(1)
 
-    viewport_px = int(min(duration, 600) * PX_PER_SECOND)
-    sys.stdout.write(base64.b64encode(buf.read()).decode() + '\n' + str(viewport_px))
-
+    sys.stdout.write(base64.b64encode(buf.read()).decode())
     sys.stdout.flush()
 
 

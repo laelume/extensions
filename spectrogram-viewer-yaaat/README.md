@@ -1,10 +1,11 @@
-# Spectrogram Viewer (YAAAT! Yet Another Audio Annotation Tool)
+# Spectrogram Viewer YAAAT!
+### Base layer from YAAAT! Yet Another Audio Annotation Tool
 
 Spectrogram viewer with file navigation and other fun toys for audio analysis right there in the Codium/VSCode tab view. Complexity is in the eye of the beholder. Njoi!
 
 ## Supported formats
 
-`.wav` · `.flac` · `.mp3` · `.ogg` · `.opus` · `.m4a` · `.aiff`
+`.wav` only for now
 
 ## Requirements
 
@@ -16,14 +17,14 @@ Python 3 ships with macOS 12.3+. If you're on an older version or prefer Homebre
 
 ```bash
 brew install python
-pip3 install librosa matplotlib numpy
+pip3 install matplotlib numpy
 ```
 
 ### Linux
 
 ```bash
 sudo apt install python3 python3-pip   # Debian/Ubuntu
-pip3 install librosa matplotlib numpy
+pip3 install matplotlib numpy
 ```
 
 ### Windows
@@ -33,7 +34,7 @@ Download and install Python 3 from [python.org](https://www.python.org/downloads
 Then in a terminal:
 
 ```bat
-pip install librosa matplotlib numpy
+pip install matplotlib numpy
 ```
 
 For multiple Python installs (e.g. via conda or a virtualenv), set full path to the appropriate interpreter in Settings:

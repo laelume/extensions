@@ -5,9 +5,12 @@
     "url": "https://github.com/laelume/extensions/tree/main/spectrogram-viewer-yaaat"
   },
   "name": "spectrogram-viewer-yaaat",
-  "displayName": "Spectrogram Viewer, YAAAT!",
+  "displayName": "Spectrogram Viewer YAAAT!",
   "description": "Audio file spectrograms display in a new tab, based on the YAAAT! audio annotation tool for bioacoustics analysis.",
-  "version": "0.1.1",
+  "version": "0.1.2",
+  "icon": "img/demo.png", 
+  "license": "MIT",
+  "keywords": ["spectrogram", "audio", "bioacoustics", "data visualization", "signal processing"],
   "engines": { "vscode": "^1.74.0" },
   "categories": ["Other"],
   "activationEvents": [],
@@ -79,8 +82,8 @@
         },
         "spectrogramViewer.maxDuration": {
           "type": "number",
-          "default": 600,
-          "description": "Maximum audio duration in seconds to render (longer files are trimmed)."
+          "default": 0,
+          "description": "Maximum audio duration in seconds to render. If set to zero, will return full length."
         },
         "spectrogramViewer.dpi": {
           "type": "number",

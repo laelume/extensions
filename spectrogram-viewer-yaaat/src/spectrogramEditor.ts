@@ -134,15 +134,23 @@ export class SpectrogramEditorProvider implements vscode.CustomReadonlyEditorPro
       const cacheKey = `${await this.getCacheKey(fsPath)}::${JSON.stringify(params)}`;
       let pngBase64  = this.cache.get(cacheKey);
 
+      let viewportPx = 0;
       if (!pngBase64) {
-        pngBase64 = await renderSpectrogram(fsPath, params);
-        this.cache.set(cacheKey, pngBase64);
+        const result = await renderSpectrogram(fsPath, params);
+        pngBase64    = result.png;
+        viewportPx   = result.viewportPx;
+        this.cache.set(cacheKey, JSON.stringify(result));
+      } else {
+        const cached = JSON.parse(this.cache.get(cacheKey) || '{}');
+        viewportPx   = cached.viewportPx || 0;
       }
 
       webviewPanel.webview.html = this.getSpectrogramHtml(
         pngBase64, audioSrc, path.basename(fsPath),
-        hasPrev, hasNext, position, params
+        hasPrev, hasNext, position, params, viewportPx
       );
+
+
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       webviewPanel.webview.html = this.getErrorHtml(path.basename(fsPath), message);
@@ -193,10 +201,12 @@ export class SpectrogramEditorProvider implements vscode.CustomReadonlyEditorPro
     hasPrev: boolean,
     hasNext: boolean,
     position: string,
-    params: SpectrogramParams
+    params: SpectrogramParams,
+    viewportPx: number,
   ): string {
     const p = params;
     return `<!DOCTYPE html>
+
 <html>
 <head>
 <meta http-equiv="Content-Security-Policy"
@@ -270,17 +280,26 @@ export class SpectrogramEditorProvider implements vscode.CustomReadonlyEditorPro
   #btn-rerender.rendering { background: #444; cursor: default; }
 
   /* ── spectrogram region ── */
+
+  #spectrogram-column {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  }
   #spectrogram-wrapper {
-    flex: 1; min-width: 0; min-height: 0;
+    flex: 1; min-height: 0; min-height: 0;
     position: relative; overflow-x: auto; overflow-y: hidden; cursor: crosshair;
   }
   #spectrogram-img {
-    width: auto; height: 100%; object-fit: none;
+    width: auto; height: 100%;
     display: block; user-select: none;
   }
   #playhead-canvas {
     position: absolute; top: 0; left: 0;
-    width: 100%; height: 100%; pointer-events: none;
+    pointer-events: none;
   }
   #time-tooltip {
     position: absolute; top: 6px;
@@ -294,8 +313,11 @@ export class SpectrogramEditorProvider implements vscode.CustomReadonlyEditorPro
     padding: 10px 14px; background: #252526;
     border-top: 1px solid #333; display: flex;
     align-items: center; gap: 10px; flex-shrink: 0;
+    overflow: hidden;
   }
-  audio { flex: 1; height: 28px; min-width: 0; }
+  
+  audio { flex: 1; height: 28px; min-width: 0; max-width: 100%; }
+
 </style>
 </head>
 <body>
@@ -368,22 +390,26 @@ export class SpectrogramEditorProvider implements vscode.CustomReadonlyEditorPro
     <hr id="toolbar-divider">
 
     <button id="btn-rerender">Re-render</button>
-
   </div>
 
-  <div id="spectrogram-wrapper">
-    <img id="spectrogram-img" src="data:image/png;base64,${pngBase64}" alt="spectrogram" draggable="false" />
-    <canvas id="playhead-canvas"></canvas>
-    <div id="time-tooltip"></div>
+  <div id="spectrogram-column">
+    <div id="spectrogram-wrapper">
+      <img id="spectrogram-img" src="data:image/png;base64,${pngBase64}" alt="spectrogram" draggable="false" />
+      <canvas id="playhead-canvas"></canvas>
+      <div id="time-tooltip"></div>
+    </div>
+
+    <div id="player-bar">
+      <audio id="audio" controls preload="metadata" src="${audioSrc}"></audio>
+    </div>
+  
   </div>
 
-</div>
-
-<div id="player-bar">
-  <audio id="audio" controls preload="metadata" src="${audioSrc}"></audio>
 </div>
 
 <script>
+
+  const VIEWPORT_PX = ${viewportPx};
   const vscode      = acquireVsCodeApi();
   const audio       = document.getElementById('audio');
   const img         = document.getElementById('spectrogram-img');
@@ -443,6 +469,7 @@ export class SpectrogramEditorProvider implements vscode.CustomReadonlyEditorPro
 
   function drawPlayhead() {
     canvas.width  = img.naturalWidth;
+    canvas.style.width = img.naturalWidth + 'px';
     canvas.height = wrapper.offsetHeight;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (audio.duration && canvas.width > 0) {
@@ -458,6 +485,8 @@ export class SpectrogramEditorProvider implements vscode.CustomReadonlyEditorPro
   }
 
   wrapper.addEventListener('click', (e) => {
+    console.log('naturalWidth:', img.naturalWidth, 'scrollLeft:', wrapper.scrollLeft);
+
     if (!audio.duration) { return; }
     const rect  = wrapper.getBoundingClientRect();
     const ratio = (wrapper.scrollLeft + e.clientX - rect.left) / img.naturalWidth;
@@ -479,13 +508,51 @@ export class SpectrogramEditorProvider implements vscode.CustomReadonlyEditorPro
 
   wrapper.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
 
+
+  // Enabling mousewheel zoom scroll
+  wrapper.addEventListener('wheel', (e) => {
+    e.preventDefault();
+
+    if (e.ctrlKey) {
+      // Zoom in/out on time axis by scaling image width
+      const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+      const currentWidth = img.offsetWidth || img.naturalWidth;
+      const newWidth = Math.max(wrapper.offsetWidth, currentWidth * zoomFactor);
+      img.style.width = newWidth + 'px';
+      canvas.style.width = newWidth + 'px';
+      canvas.width = newWidth;
+    } else {
+      // Plain wheel or shift+wheel — scroll horizontally
+      wrapper.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
+
+
+
+
+
+
+
+
+
   new ResizeObserver(() => {
     // width stays at img.naturalWidth — don't redraw
     canvas.height = wrapper.offsetHeight;
   }).observe(wrapper);
 
-  img.addEventListener('load', drawPlayhead);
-  if (img.complete) { drawPlayhead(); }
+  
+  img.addEventListener('load', () => {
+    wrapper.style.width    = VIEWPORT_PX + 'px';
+    wrapper.style.maxWidth = VIEWPORT_PX + 'px';
+    drawPlayhead();
+  });
+  if (img.complete) {
+    wrapper.style.width    = VIEWPORT_PX + 'px';
+    wrapper.style.maxWidth = VIEWPORT_PX + 'px';
+    drawPlayhead();
+  }
+
+
 </script>
 </body>
 </html>`;

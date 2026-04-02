@@ -1,0 +1,1 @@
+### SpectroVizard is an audio thumbnailer that allows users to view spectrogram images of audio files directly in the file manager. It features display-on-load, customizable FFT parameters, and layered audio representations that are moddable via config file. 
