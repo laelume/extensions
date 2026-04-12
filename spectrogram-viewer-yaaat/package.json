@@ -5,8 +5,8 @@
     "url": "https://github.com/laelume/extensions/tree/main/spectrogram-viewer-yaaat"
   },
   "name": "spectrogram-viewer-yaaat",
-  "displayName": "Spectrogram Viewer YAAAT!",
-  "description": "Audio file spectrograms display in a new tab, based on the YAAAT! audio annotation tool for bioacoustics analysis.",
+  "displayName": "Spectrogram Viewer",
+  "description": "View audio files as interactive spectrograms inside of Codium/VSCode",
   "version": "0.1.2",
   "icon": "img/demo.png", 
   "license": "MIT",

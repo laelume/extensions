@@ -1,11 +1,42 @@
-# Spectrogram Viewer YAAAT!
-### Base layer from YAAAT! Yet Another Audio Annotation Tool
+# Spectrogram Viewer
+### Base layer from YAAAT (Yet Another Audio Annotation Tool)
 
-Spectrogram viewer with file navigation and other fun toys for audio analysis right there in the Codium/VSCode tab view. Complexity is in the eye of the beholder. Njoi!
+Lightweight spectrogram viewer for Vodium/VSCode designed for quick audio inspection. Great for bioacoustic and AI/ML workflows. Click to view, seek, and navigate between files. 
+
+
+<!-- ![Demo](img/demo.png) -->
+![Demo]("https://github.com/laelume/extensions/tree/main/spectrogram-viewer-yaaat/img.demo.png")
+
+
+## Features
+
+- Instant spectrogram view on file navigation
+- Operates directly inside of Codium/VSCode editor
+- Click anywhere to seek audio playback
+- Navigate between files
+- Adjustable FFT parameters
+- Hover to inspect timestamps
+- Horizontal scrolling for long audio
+
+## Use Cases
+
+- Bioacoustics (bird calls, wildlife analysis)
+- Audio dataset labeling (AI/ML workflows)
+- Debugging audio pipelines
+- Signal processing experiments
 
 ## Supported formats
 
-`.wav` only for now
+`.wav` (under development)
+
+## Quick Start
+
+1. Install the extension  
+2. Install Python dependencies:
+
+```bash
+pip install matplotlib numpy
+```
 
 ## Requirements
 
@@ -33,14 +64,14 @@ Download and install Python 3 from [python.org](https://www.python.org/downloads
 
 Then in a terminal:
 
-```bat
+```bash
 pip install matplotlib numpy
 ```
 
 For multiple Python installs (e.g. via conda or a virtualenv), set full path to the appropriate interpreter in Settings:
 
 ```json
-"spectrogramViewer.pythonPath": "C:\\Users\\yourname\\miniconda3\\envs\\someenv\\python.exe"
+"spectrogramViewer.pythonPath": "C:\\Users\\yourname\\miniconda3\\envs\\some-env\\python.exe"
 ```
 
 ## Installation
@@ -99,7 +130,9 @@ This project is under active development by me! If you'd like to contribute, wan
 
 MIT License
 Copyright (c) 2026 laelume aka Ashlae Blum'e
+
+Please cite this work if you reuse it. 
  
 ## AI Statement
 
-This extension was packaged into typescript with the assistance of AI. It is based on the YAAAT! audio annotation tool for bioacoustics analysis, and is intended as a complementary extension to that workflow. Currently under extensive development. Stay tuned! (You can tune a piano but you can't tuna fish.)
+This extension was packaged into typescript with the assistance of AI. It is based on the YAAAT audio annotation tool for bioacoustics analysis, and is intended as a complementary extension to that workflow. Currently under extensive development. Stay tuned! (You can tune a piano but you can't tuna fish.)
